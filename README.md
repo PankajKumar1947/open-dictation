@@ -48,3 +48,7 @@ These checks cover draft isolation, overlay release, spoken-reply cancellation, 
 If text reaches the clipboard but the app still shows “Enable automatic paste” after you granted access, the Accessibility entry may belong to an older local build. Quit OpenDictation, remove only OpenDictation from System Settings → Privacy & Security → Accessibility using the minus button, then reopen the app and click Enable automatic paste. Approve the new entry. Switching the old entry off and on may leave the old signature in place.
 
 For a local test run `swift Tests/PasteField.swift`, focus its blank field and dictate with Option + Space. The test prints a confirmation when text appears. It does not log the text or submit anything.
+
+## Project website
+
+The static landing page lives in [docs](docs/index.html). It uses relative assets and requires no build step. To publish it on GitHub Pages, select **Settings → Pages → Deploy from a branch**, choose **main** and **/docs**, and save. The interactive demo uses sample text and does not request microphone access.
