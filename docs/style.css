@@ -10,7 +10,7 @@ button{font:inherit;border:0;background:none;padding:0}
 svg{height:1.2em;width:1.2em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .symbols,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .wrap{width:min(1160px,88%);margin:auto}
-header,nav,.brand,.repo,.meta,.actions,.actions>*,.bar,.traffic,.tools,.recorder,.hint,.source,footer{display:flex;align-items:center}
+header,nav,.brand,.repo,.actions,.actions>*,.bar,.traffic,.tools,.recorder,.hint,.source,footer{display:flex;align-items:center}
 header,footer{justify-content:space-between}
 header{height:90px;position:relative}
 .brand{gap:10px;font-size:21px;letter-spacing:-1px;font-weight:650}
@@ -21,10 +21,7 @@ nav a:hover,footer a:hover,.source:hover{color:var(--orange)}
 .repo svg:last-child,.source svg:last-child{width:14px;height:14px}
 .repo:hover,#play:hover{background:#f3efe8}
 .hero{text-align:center;overflow:hidden;padding-top:clamp(43px,7.8vh,105px);position:relative;isolation:isolate}
-.meta,.actions,.hint,.actions>*{justify-content:center}
-.meta{gap:12px;font:13px var(--mono);letter-spacing:-.2px;color:#494944}
-.meta svg{color:var(--ink);margin-right:-4px;height:17px;width:17px}
-.meta i{width:3px;height:3px;background:#929089;border-radius:100%}
+.actions,.hint,.actions>*{justify-content:center}
 h1,h2{font-weight:550;letter-spacing:-.066em;line-height:1.04}
 h1{font-size:clamp(60px,7.05vw,112px);margin:24px 12px 20px}
 em{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.068em;color:var(--orange);font-weight:400}
@@ -68,7 +65,6 @@ em{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.068em;color:var(
 .hint span{margin:0 3px}
 kbd{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border:1px solid #d1ccc3;border-radius:6px;background:#fffdf9;box-shadow:0 2px #ded9d1;font-size:13px;line-height:1.4;font-family:inherit;font-weight:500;color:#312f2c}
 .section{padding:100px 0}
-.label{color:#bc3b0d;text-transform:uppercase;font:600 12px var(--mono);letter-spacing:1.5px;margin-bottom:24px}
 h2{font-size:clamp(48px,5vw,74px)}
 h3{font-size:23px;line-height:1.25;letter-spacing:-.04em;font-weight:600;margin-bottom:10px}
 .section p{color:var(--muted);font-size:17px;letter-spacing:-.015em;line-height:1.6}
@@ -113,7 +109,6 @@ footer .brand{font-size:17px}
   nav{display:none}
   .repo{font-size:13px;height:36px;padding:0 11px;gap:6px}
   .hero{padding-top:42px}
-  .meta{font-size:11px;gap:10px}
   h1{font-size:clamp(48px,11.2vw,72px);margin:22px auto 18px;max-width:95%}
   h1 em{display:block;font-size:1.14em}
   .lead{font-size:clamp(16px,3.65vw,18px);padding:0 16px}
@@ -138,10 +133,10 @@ footer .brand{font-size:17px}
   h2 br{display:none}
 
   .privacy h2 em{margin-left:.15em}
-  .label{margin-bottom:19px}
   summary{font-size:18px}
   .actions>*{padding:0 12px;gap:7px}
   .actions{flex-wrap:wrap}
+  .release-note{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
