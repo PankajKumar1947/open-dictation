@@ -16,7 +16,6 @@
     <symbol id="diag" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
     <symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 7v3m-3 0h6"/></symbol>
-    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
     <symbol id="mac" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M17.4 1c.1 1.3-.5 2.7-1.4 3.7-.9 1-2.2 1.6-3.5 1.5-.1-1.3.5-2.6 1.4-3.5C14.8 1.7 16.3 1 17.4 1ZM21 17c-.5 1.6-1.2 2.8-2.1 4.1-1 1.4-2 2.2-3.4 2.1-1.2 0-1.9-.8-3.5-.8-1.5 0-2.4.8-3.6.8-1.3 0-2.4-1.2-3.3-2.5C2.4 17 1.3 11.5 4 8.4c1.3-1.6 3.1-2.2 4.9-2.1 1.1 0 2.4.8 3.3.8.8 0 2.4-1 4-1 1.8 0 3.4.8 4.4 2.2-3.8 2.3-3.4 7.1.4 8.7Z"/></symbol>
   </svg>
   <header class="wrap">
@@ -26,13 +25,14 @@
   </header>
   <main>
     <section class="hero" aria-labelledby="headline">
-      <div class="meta"><svg><use href="#mac"/></svg> macOS 14+ <i></i> Native Swift <i></i> ~1.1 MB</div>
+      <div class="meta"><svg><use href="#mac"/></svg> macOS 14+ <i></i> Apple silicon &amp; Intel</div>
       <h1 id="headline">Speak your next <em>prompt.</em></h1>
       <p class="lead">Turn speech into text in your editor or AI chat.<br>Dictation runs on your Mac, even offline.</p>
       <div class="actions">
-        <a class="primary" href="#install">Get started <svg><use href="#arrow"/></svg></a>
+        <a class="primary" href="https://github.com/PankajKumar1947/open-dictation/releases/latest/download/OpenDictation.dmg">Download for Mac <svg><use href="#arrow"/></svg></a>
         <button id="play" type="button" hidden><span class="play-icon"></span><span id="play-label">Play demo</span></button>
       </div>
+      <div class="release-note">Version 1.0 · DMG · <a href="#install">Installation help</a></div>
       <div class="scene">
         <div class="mock" role="img" aria-label="Illustration of dictating a coding prompt into an AI chat.">
           <div class="bar"><div class="traffic"><i></i><i></i><i></i></div><span>Agent chat</span><span class="new">+</span></div>
@@ -67,27 +67,25 @@
     </section>
     <section id="install" class="wrap section">
       <div class="label">03 &nbsp; / &nbsp; Get started</div>
-      <h2>Build it <em>locally.</em></h2>
+      <h2>Install in <em>three steps.</em></h2>
       <div class="split setup">
-        <div><p>Use macOS 14 or later and recent Apple Command Line Tools. <span id="source-help">Run these commands in Terminal to clone the repository, build the app and open it.</span></p>
-          <p>Click the mic once and allow Microphone and Speech Recognition. For automatic paste, enable OpenDictation in System Settings → Privacy &amp; Security → Accessibility.</p>
-          <a class="source" href="https://github.com/PankajKumar1947/open-dictation"><svg><use href="#github"/></svg>View source on GitHub <svg><use href="#diag"/></svg></a>
+        <div>
+          <p>Download the Mac app for Apple silicon or Intel. Dictation requires macOS 14 or later. No developer tools are needed for dictation.</p>
+          <a class="source" href="https://github.com/PankajKumar1947/open-dictation/releases/latest/download/OpenDictation.dmg"><svg><use href="#arrow"/></svg>Download OpenDictation.dmg</a>
+          <p class="advisory">Version 1.0 is ad hoc signed and hasn’t been notarized by Apple. macOS may block the first launch. Read <a href="https://support.apple.com/en-us/102445">Apple’s guide to opening downloaded apps</a> before deciding whether to proceed.</p>
         </div>
-        <div class="terminal">
-          <div><span>Terminal</span><button type="button" id="copy" hidden><svg><use href="#copy-icon"/></svg><span>Copy</span></button></div>
-          <pre><code id="commands">git clone https://github.com/PankajKumar1947/open-dictation.git
-cd open-dictation
-./build.sh
-open OpenDictation.app</code></pre>
-          <small>Local, ad hoc signed build</small>
-        </div>
+        <ol class="install-steps">
+          <li><h3>Open the download</h3><p>Double-click OpenDictation.dmg in Downloads.</p></li>
+          <li><h3>Drag to Applications</h3><p>Drag OpenDictation onto the Applications folder, then launch it from Applications.</p></li>
+          <li><h3>Allow dictation</h3><p>Click the microphone and allow Microphone and Speech Recognition. For automatic paste, enable OpenDictation in System Settings → Privacy &amp; Security → Accessibility.</p></li>
+        </ol>
       </div>
     </section>
     <section id="faq" class="wrap section split">
       <div><div class="label">04 &nbsp; / &nbsp; FAQ</div><h2>Questions<em>?</em></h2></div>
       <div class="questions">
         <details><summary>Do I need an API key?</summary><p>No API key or account is needed for dictation. For AI chat, install the Codex CLI and run <code>codex login</code>. Your account’s usage limits apply.</p></details>
-        <details><summary>What if automatic paste fails?</summary><p>Press ⌘V in your intended text field. If Accessibility is already on after rebuilding, remove the old OpenDictation entry, reopen the app and grant access again.</p></details>
+        <details><summary>What if automatic paste fails?</summary><p>Press ⌘V in your intended text field. If Accessibility is already on after updating, remove the old OpenDictation entry, reopen the app and grant access again.</p></details>
         <details><summary>How do I change the microphone or language?</summary><p>Open the gear menu in OpenDictation. Choose a microphone and a language supported on your Mac. If speech recognition is unavailable, check Dictation in System Settings → Keyboard.</p></details>
         <details><summary>Can I use it without the main window?</summary><p>Yes. Close the window and use the global shortcut. On macOS 15 and later, select Start in the menu bar from the waveform menu to launch without the window next time.</p></details>
       </div>

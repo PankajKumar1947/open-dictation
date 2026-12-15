@@ -10,8 +10,8 @@ button{font:inherit;border:0;background:none;padding:0}
 svg{height:1.2em;width:1.2em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .symbols,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .wrap{width:min(1160px,88%);margin:auto}
-header,nav,.brand,.repo,.meta,.actions,.actions>*,.bar,.traffic,.tools,.recorder,.hint,.source,.terminal>div,#copy,footer{display:flex;align-items:center}
-header,footer,.terminal>div{justify-content:space-between}
+header,nav,.brand,.repo,.meta,.actions,.actions>*,.bar,.traffic,.tools,.recorder,.hint,.source,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between}
 header{height:90px;position:relative}
 .brand{gap:10px;font-size:21px;letter-spacing:-1px;font-weight:650}
 nav{gap:36px;font-size:14px;font-weight:500;position:absolute;left:50%;transform:translateX(-50%)}
@@ -85,12 +85,13 @@ h3{font-size:23px;line-height:1.25;letter-spacing:-.04em;font-weight:600;margin-
 .setup{margin-top:42px}
 .setup p+p{margin-top:14px}
 .source{margin-top:24px;gap:8px;font-weight:550;width:fit-content}
-.terminal{background:#212123;color:#fff;border-radius:17px;align-self:start;overflow:hidden;font:14px var(--mono);box-shadow:0 14px 30px #3b180e12}
-.terminal>div{padding:16px 22px;border-bottom:1px solid #ffffff23}
-#copy{gap:6px;color:#e7e4dd;font:13px Helvetica,Arial,sans-serif}
-#copy:hover{color:#ffa17a}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;padding:24px 22px;margin:0;color:#ffd1b5}
-.terminal small{display:block;color:#b8b8ba;padding:4px 22px 22px}
+.release-note{margin:14px 0 -32px;position:relative;z-index:1;font-size:13px;color:var(--muted)}
+.release-note a,.advisory a{text-decoration:underline;text-underline-offset:3px}
+.setup .advisory{font-size:15px;margin-top:26px}
+.install-steps{counter-reset:step;list-style:none;padding:0;margin:0}
+.install-steps li{counter-increment:step;position:relative;padding:0 0 26px 53px}
+.install-steps li:before{content:counter(step);display:grid;place-items:center;position:absolute;left:0;top:0;background:#ffebe0;color:#ab380f;font:600 16px var(--mono);border-radius:50%;width:36px;height:36px}
+.install-steps h3{font-size:20px;margin-bottom:5px}
 summary{font-size:19px;font-weight:550;letter-spacing:-.035em;cursor:pointer;list-style:none;padding:23px 30px 23px 0;position:relative}
 summary::-webkit-details-marker{display:none}
 summary:after{position:absolute;content:'+';right:3px;font-weight:400;color:var(--orange)}
@@ -135,11 +136,12 @@ footer .brand{font-size:17px}
   .diagram{height:83px}
   .section p{font-size:16px}
   h2 br{display:none}
-  h2 br:after{content:' '}
+
   .privacy h2 em{margin-left:.15em}
   .label{margin-bottom:19px}
   summary{font-size:18px}
-  .terminal{font-size:13px}
+  .actions>*{padding:0 12px;gap:7px}
+  .actions{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

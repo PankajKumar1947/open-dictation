@@ -2,7 +2,15 @@
 
 A native macOS 14+ menu bar app for talking to Codex and dictating into other apps. SwiftUI and AppKit provide the interface. AVCaptureSession captures microphone audio only during recording. Apple Speech transcribes on device and AVSpeechSynthesizer reads replies aloud. No third-party Swift dependencies or bundled model.
 
-## Run
+## Download for Mac
+
+**[Download OpenDictation.dmg](https://github.com/PankajKumar1947/open-dictation/releases/latest/download/OpenDictation.dmg)** · [Release notes and checksums](https://github.com/PankajKumar1947/open-dictation/releases/latest)
+
+For macOS 14+ on Apple silicon or Intel. Open the disk image, drag OpenDictation to Applications, and launch it from there. Allow Microphone and Speech Recognition when prompted. Automatic paste also needs Accessibility. Only the optional AI chat requires the Codex CLI.
+
+The disk image contains an ad hoc signed app without Apple notarization. macOS may block it on first launch. Review [Apple’s guidance](https://support.apple.com/en-us/102445) and verify the release checksum before deciding to open it.
+
+## Build from source
 
 With recent Apple Command Line Tools installed, run these commands in the project directory.
 
@@ -48,6 +56,10 @@ These checks cover draft isolation, overlay release, spoken-reply cancellation, 
 If text reaches the clipboard but the app still shows “Enable automatic paste” after you granted access, the Accessibility entry may belong to an older local build. Quit OpenDictation, remove only OpenDictation from System Settings → Privacy & Security → Accessibility using the minus button, then reopen the app and click Enable automatic paste. Approve the new entry. Switching the old entry off and on may leave the old signature in place.
 
 For a local test run `swift Tests/PasteField.swift`, focus its blank field and dictate with Option + Space. The test prints a confirmation when text appears. It does not log the text or submit anything.
+
+## Package a release
+
+Run `scripts/package.sh` on macOS to build a Universal app and create `.build/OpenDictation.dmg` and its SHA-256 file. Upload both to a GitHub release marked latest. Keep the disk image filename stable for the download links. This script uses ad hoc signing and does not notarize the app.
 
 ## Project website
 

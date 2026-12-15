@@ -45,18 +45,3 @@ play.addEventListener('click', () => {
   tick();
   interval = setInterval(tick,100);
 });
-
-const copy = el('copy');
-copy.hidden = false;
-copy.addEventListener('click', async () => {
-  const label = copy.querySelector('span');
-  try {
-    await navigator.clipboard.writeText(el('commands').textContent);
-    label.textContent = 'Copied!';
-  } catch {
-    const selection = window.getSelection();
-    selection.selectAllChildren(el('commands'));
-    label.textContent = 'Press ⌘C';
-  }
-  setTimeout(() => { label.textContent = 'Copy'; }, 2200);
-});
