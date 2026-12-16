@@ -175,7 +175,43 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
 @MainActor
 final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
   enum Phase { case idle, authorizing, starting, listening, finishing, thinking, speaking }
-  @Published var phase = Phase.idle
+  static let recordingLimit = 55
+  @Published private(set) var secondsLeft: Int?
+  private var countdown: Task<Void, Never>?
+  @Published var phase = Phase.idle {
+    didSet {
+      guard phase != oldValue else { return }
+      if phase == .listening {
+        startCountdown()
+      } else if oldValue == .listening {
+        countdown?.cancel()
+        countdown = nil
+        secondsLeft = nil
+      }
+    }
+  }
+
+  static func timeLabel(_ seconds: Int) -> String {
+    String(format: "%d:%02d", seconds / 60, seconds % 60)
+  }
+
+  private func startCountdown() {
+    let start = ContinuousClock.now
+    secondsLeft = Self.recordingLimit
+    countdown = Task { [weak self] in
+      for elapsed in 1...Self.recordingLimit {
+        do { try await Task.sleep(until: start + .seconds(elapsed), clock: .continuous) }
+        catch { return }
+        guard !Task.isCancelled, let self, self.phase == .listening else { return }
+        if elapsed == Self.recordingLimit {
+          self.finish(userInitiated: false)
+        } else {
+          self.secondsLeft = Self.recordingLimit - elapsed
+        }
+      }
+    }
+  }
+
   @Published var microphone = UserDefaults.standard.string(forKey: "microphone") ?? "" {
     didSet { UserDefaults.standard.set(microphone, forKey: "microphone") }
   }
@@ -358,9 +394,6 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
           }
         }
       })
-    DispatchQueue.main.asyncAfter(deadline: .now() + 55) { [weak self] in
-      if self?.token == id, self?.phase == .listening { self?.finish(userInitiated: false) }
-    }
   }
   func finish(userInitiated: Bool = true) {
     if phase == .authorizing && global {

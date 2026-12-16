@@ -111,6 +111,10 @@ struct Home: View {
           .frame(width: 30, height: 30).background(orange, in: RoundedRectangle(cornerRadius: 9))
         Text("OpenDictation").font(.system(size: 17, weight: .semibold))
         Spacer()
+        if let seconds = s.secondsLeft {
+          Label(Session.timeLabel(seconds) + " left", systemImage: "timer")
+            .monospacedDigit().foregroundStyle(seconds <= 10 ? orange : muted)
+        }
         if !s.turns.isEmpty && !s.dictate {
           Button {
             s.silence()
@@ -352,7 +356,7 @@ struct Home: View {
         }
       }.disabled(s.busy)
       Text(
-        "Speech is transcribed on this Mac. AI chat sends your message and up to six previous exchanges to Codex. Recording stops after 55 seconds."
+        "Speech is transcribed on this Mac. AI chat sends your message and up to six previous exchanges to Codex. Recording stops after \(Session.recordingLimit) seconds."
       )
       Divider()
       Text(

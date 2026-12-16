@@ -25,6 +25,11 @@ struct Lifecycle {
         session.phase = .starting
         precondition(hud.caption.stringValue == "Starting microphone…")
         session.phase = .listening
+        precondition(!hud.timerLabel.isHidden && hud.timerLabel.stringValue == "0:55")
+        if index == 1 {
+          RunLoop.main.run(until: Date().addingTimeInterval(1.2))
+          precondition(hud.timerLabel.stringValue == "0:54")
+        }
         session.transcript = "Round \(index)"
         precondition(hud.caption.stringValue == session.transcript)
         session.notice = "Copied"
@@ -32,6 +37,7 @@ struct Lifecycle {
         session.transcript = ""
         session.notice = ""
         session.phase = .idle
+        precondition(session.secondsLeft == nil && hud.timerLabel.isHidden)
         session.hidePanel()
       }
       RunLoop.main.run(until: Date().addingTimeInterval(0.01))
