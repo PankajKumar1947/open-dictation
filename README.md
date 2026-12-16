@@ -1,7 +1,7 @@
 <h1 align="center">OpenDictation</h1>
 
 <p align="center">
-  Speak a prompt. Paste it into your editor or AI chat.<br>
+  Dictate into any text field on your Mac.<br>
   <strong>Hold <kbd>⌥ Option</kbd> + <kbd>Space</kbd> to talk. Release to paste.</strong>
 </p>
 
@@ -11,14 +11,13 @@
 </p>
 
 <p align="center">
-  <img src="assets/dictation.png" width="460" alt="OpenDictation with a sample coding prompt ready to copy">
+  <img src="assets/dictation.png" width="360" alt="Floating dictation preview reading Add tests for expired tokens.">
 </p>
 
 ## Highlights
 
 - **Offline dictation** — Apple Speech transcribes on your Mac. No API key, account or saved recordings.
 - **Automatic paste** — Preview your words in a floating panel. Release to paste into the focused field without pressing Send.
-- **Voice chat with Codex** — Ask a question and hear the reply. Requires internet and a signed-in Codex CLI.
 - **Menu bar mode** — Dictate with the window closed. On macOS 15+, you can start directly in the menu bar.
 
 ## Get started
@@ -30,7 +29,7 @@
 > **First launch** — The app is ad hoc signed and has no Apple notarization. macOS may block it. [Apple’s guidance](https://support.apple.com/en-us/102445) · [Release notes and checksum](https://github.com/PankajKumar1947/open-dictation/releases/latest)
 
 <details>
-<summary><strong>Shortcuts, privacy and Codex setup</strong></summary>
+<summary><strong>Shortcuts and privacy</strong></summary>
 
 | Action | Shortcut |
 | --- | --- |
@@ -41,8 +40,6 @@
 Recordings stop after 55 seconds. Choose a microphone and an installed speech language in Voice settings. Turn off **Paste into previous app** to keep a local note.
 
 Dictation replaces the system clipboard. Clipboard managers and Universal Clipboard may retain or share the text. Keep the intended field focused.
-
-For AI chat, install the Codex CLI and run `codex login`. Stopping the mic manually sends your prompt and up to six recent exchanges to Codex. The app keeps chat history in memory and uses temporary files for Codex input and output.
 
 </details>
 
@@ -66,7 +63,7 @@ With recent Apple Command Line Tools installed, run from the project directory.
 open OpenDictation.app
 ```
 
-- `Tests/run.sh` runs local desktop checks with a Codex stand-in.
+- `Tests/run.sh` runs local desktop checks.
 - `swift Tests/PasteField.swift` opens a blank field for manual dictation testing.
 - `scripts/package.sh` creates a Universal DMG and SHA-256 file in `.build/`. Upload both to the latest GitHub release.
 - Set `CODE_SIGN_IDENTITY` for local signing or `FORCE_REBUILD=1` to rebuild unchanged source. Packaging uses ad hoc signing.
