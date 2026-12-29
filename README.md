@@ -28,6 +28,15 @@
 
 > **First launch** — The app is ad hoc signed and has no Apple notarization. macOS may block it. [Apple’s guidance](https://support.apple.com/en-us/102445) · [Release notes and checksum](https://github.com/PankajKumar1947/open-dictation/releases/latest)
 
+## Versions
+
+| Version | Speech engine | Permissions | Recording limit | Languages |
+| --- | --- | --- | --- | --- |
+| **2.0** (latest) | TinyASR bundled offline | Microphone; Accessibility optional for automatic paste | None | English, Spanish, Italian, Portuguese, Hindi, Marathi, Urdu |
+| [1.0](https://github.com/PankajKumar1947/open-dictation/releases/tag/v1.0.0) | Apple Speech on-device | Microphone and Speech Recognition; Accessibility optional | 55 seconds | Languages installed in macOS |
+
+Version 2.0 replaces Apple Speech with bundled TinyASR models. Version 1.0 remains available on its [release page](https://github.com/PankajKumar1947/open-dictation/releases/tag/v1.0.0) for anyone who needs Apple Speech or a smaller download.
+
 <details>
 <summary><strong>Shortcuts and privacy</strong></summary>
 
