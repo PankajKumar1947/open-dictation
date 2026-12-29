@@ -111,10 +111,6 @@ struct Home: View {
           .frame(width: 30, height: 30).background(orange, in: RoundedRectangle(cornerRadius: 9))
         Text("OpenDictation").font(.system(size: 17, weight: .semibold))
         Spacer()
-        if let seconds = s.secondsLeft {
-          Label(Session.timeLabel(seconds) + " left", systemImage: "timer")
-            .monospacedDigit().foregroundStyle(seconds <= 10 ? orange : muted)
-        }
         if !s.turns.isEmpty && !s.dictate {
           Button {
             s.silence()
@@ -175,13 +171,6 @@ struct Home: View {
       }
       if !s.notice.isEmpty {
         Text(s.notice).foregroundStyle(muted).multilineTextAlignment(.center).padding(.bottom, 10)
-      }
-      if s.needsDictation && !s.notice.isEmpty {
-        Button("Open Keyboard settings") {
-          NSWorkspace.shared.open(
-            URL(
-              string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Dictation")!)
-        }.foregroundStyle(orange).padding(.bottom, 10)
       }
       if !s.permission.isEmpty && (s.phase == .authorizing || !s.notice.isEmpty) {
         Button("Open " + s.permission + " settings") {
@@ -348,15 +337,14 @@ struct Home: View {
       Picker("Language", selection: $s.language) {
         ForEach(
           [
-            "en-US", "en-IN", "en-GB", "hi-IN", "fr-FR", "de-DE", "es-ES", "it-IT", "ja-JP",
-            "zh-CN",
+            "en-US", "en-IN", "en-GB", "hi-IN", "mr-IN", "ur-PK", "es-ES", "pt-BR", "it-IT",
           ], id: \.self
         ) { code in
           Text(Locale.current.localizedString(forIdentifier: code) ?? code).tag(code)
         }
       }.disabled(s.busy)
       Text(
-        "Speech is transcribed on this Mac. AI chat sends your message and up to six previous exchanges to Codex. Recording stops after \(Session.recordingLimit) seconds."
+        "Speech is transcribed on this Mac with bundled TinyASR models. There is no recording time limit."
       )
       Divider()
       Text(

@@ -4,8 +4,6 @@ import Combine
 // Shortcut-only sessions do not need to load the main SwiftUI view hierarchy.
 @MainActor final class TranscriptPanel: NSPanel {
   private var observation: AnyCancellable?
-  private var timerObservation: AnyCancellable?
-  let timerLabel = NSTextField(labelWithString: "")
   let caption = NSTextField(labelWithString: "")
 
   init(session: Session) {
@@ -34,17 +32,7 @@ import Combine
     caption.maximumNumberOfLines = 2
     caption.lineBreakMode = .byWordWrapping
     caption.cell?.truncatesLastVisibleLine = true
-    timerLabel.font = .monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
-    timerLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-    timerObservation = session.$secondsLeft.sink { [weak self] seconds in
-      guard let label = self?.timerLabel else { return }
-      label.isHidden = seconds == nil
-      guard let seconds else { return }
-      label.stringValue = Session.timeLabel(seconds)
-      label.textColor = seconds <= 10 ? .systemOrange : .white
-      label.setAccessibilityLabel("\(seconds) seconds remaining")
-    }
-    let stack = NSStackView(views: [icon, caption, timerLabel])
+    let stack = NSStackView(views: [icon, caption])
     stack.translatesAutoresizingMaskIntoConstraints = false
     stack.alignment = .centerY
     stack.spacing = 9

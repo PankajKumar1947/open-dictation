@@ -16,14 +16,14 @@
 
 ## Highlights
 
-- **Offline dictation** — Apple Speech transcribes on your Mac. No API key, account or saved recordings.
+- **Offline dictation** — TinyASR models transcribe on your Mac with no recording time limit. No API key, account or saved recordings.
 - **Automatic paste** — Preview your words in a floating panel. Release to paste into the focused field without pressing Send.
 - **Menu bar mode** — Dictate with the window closed. On macOS 15+, you can start directly in the menu bar.
 
 ## Get started
 
 1. Open the [DMG](https://github.com/PankajKumar1947/open-dictation/releases/latest/download/OpenDictation.dmg) and drag **OpenDictation** into **Applications**.
-2. Launch the app, click the mic and allow **Microphone** and **Speech Recognition**.
+2. Launch the app, click the mic and allow **Microphone**.
 3. Enable **Accessibility** for automatic paste, or paste manually with <kbd>⌘ V</kbd>.
 
 > **First launch** — The app is ad hoc signed and has no Apple notarization. macOS may block it. [Apple’s guidance](https://support.apple.com/en-us/102445) · [Release notes and checksum](https://github.com/PankajKumar1947/open-dictation/releases/latest)
@@ -37,7 +37,7 @@
 | Start or stop recording in the app | ⌘ R |
 | Cancel in-app recording | Esc |
 
-Recordings stop after 55 seconds. Choose a microphone and an installed speech language in Voice settings. Turn off **Paste into previous app** to keep a local note.
+TinyASR has no recording time limit and includes English, Spanish, Italian, Portuguese, Hindi, Marathi and Urdu models. Choose a microphone and language in Voice settings. Turn off **Paste into previous app** to keep a local note.
 
 Dictation replaces the system clipboard. Clipboard managers and Universal Clipboard may retain or share the text. Keep the intended field focused.
 
@@ -46,7 +46,7 @@ Dictation replaces the system clipboard. Clipboard managers and Universal Clipbo
 <details>
 <summary><strong>Troubleshooting</strong></summary>
 
-- **No transcription?** Check Microphone and Speech Recognition in System Settings → Privacy & Security. Enable Dictation under Keyboard and check your selected language.
+- **No transcription?** Check Microphone in System Settings → Privacy & Security, then choose an available microphone in Voice settings.
 - **Copied but didn’t paste?** Press ⌘V. If you rebuilt the app, quit it, remove its old Accessibility entry, reopen it and grant access again.
 
 </details>
@@ -54,9 +54,9 @@ Dictation replaces the system clipboard. Clipboard managers and Universal Clipbo
 <details>
 <summary><strong>Build, test and package</strong></summary>
 
-OpenDictation uses SwiftUI, AppKit, AVFoundation and Apple Speech. No third-party Swift packages are required.
+OpenDictation uses SwiftUI, AppKit, AVFoundation and the [tinyasr](https://github.com/dkaraush/tinyasr) static library (Apache-2.0). No third-party Swift packages are required. Building needs recent Apple Command Line Tools and a [Rust toolchain](https://rustup.rs); `scripts/tinyasr.sh` builds the native library and downloads the ~80 MB of bundled models into `.build/vendor/tinyasr` on first build.
 
-With recent Apple Command Line Tools installed, run from the project directory.
+Run from the project directory.
 
 ```sh
 ./build.sh

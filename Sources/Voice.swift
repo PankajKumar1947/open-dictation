@@ -3,7 +3,6 @@ import AppKit
 import Carbon.HIToolbox
 import CoreAudio
 import OSLog
-import Speech
 
 final class Shortcut {
   private var key: EventHotKeyRef?
@@ -52,12 +51,10 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     label: "app.opendictation.capture", qos: .userInitiated)
   private let queue = Recorder.captureQueue
   private var capture: AVCaptureSession?
-  private var recognizer: SFSpeechRecognizer?
-  private var task: SFSpeechRecognitionTask?
-  private var request: SFSpeechAudioBufferRecognitionRequest?
   private var onLevel: ((Double) -> Void)?
   private var lastUpdate = 0.0
   private var meter = false
+  private var engine: TinyASREngine?
 
   static var microphones: [AVCaptureDevice] {
     AVCaptureDevice.DiscoverySession(
@@ -75,27 +72,33 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
 
   func start(
     language: String, selection: String, meter: Bool, level: @escaping (Double) -> Void,
-    result: @escaping (SFSpeechRecognitionResult?, Error?) -> Void
+    result: @escaping (String?, Bool, Error?) -> Void
   ) {
     queue.async { [self] in
       guard let device = Self.device(selection) else {
-        result(nil, Failure("Choose an available microphone in Voice settings."))
+        result(nil, false, Failure("Choose an available microphone in Voice settings."))
         return
       }
-      guard let speech = SFSpeechRecognizer(locale: Locale(identifier: language)),
-        speech.supportsOnDeviceRecognition, speech.isAvailable
+      guard let code = TinyASR.language(for: language), let pack = TinyASR.pack(for: language),
+        let directory = TinyASR.modelsDirectory()
       else {
-        result(
-          nil,
-          Failure(
-            "Offline speech is unavailable. Enable Dictation in Keyboard settings or choose another language."
-          ))
+        result(nil, false, Failure("TinyASR models aren’t available for this language."))
         return
       }
       do {
         let session = AVCaptureSession()
         let input = try AVCaptureDeviceInput(device: device)
         let output = AVCaptureAudioDataOutput()
+        // Let AVCapture's audio converter deliver 16 kHz mono float samples for tinyasr.
+        output.audioSettings = [
+          AVFormatIDKey: kAudioFormatLinearPCM,
+          AVSampleRateKey: 16000.0,
+          AVNumberOfChannelsKey: 1,
+          AVLinearPCMBitDepthKey: 32,
+          AVLinearPCMIsFloatKey: true,
+          AVLinearPCMIsBigEndianKey: false,
+          AVLinearPCMIsNonInterleaved: false,
+        ]
         guard session.canAddInput(input) else {
           throw Failure("Cannot connect to " + device.localizedName)
         }
@@ -105,39 +108,66 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         }
         session.addOutput(output)
         output.setSampleBufferDelegate(self, queue: queue)
-        let stream = SFSpeechAudioBufferRecognitionRequest()
-        stream.shouldReportPartialResults = true
-        stream.requiresOnDeviceRecognition = true
-        stream.addsPunctuation = true
-        stream.contextualStrings = [
-          "Codex", "Claude", "ChatGPT", "GitHub", "TypeScript", "SwiftUI", "T3 Code",
-        ]
+        let engine = try TinyASREngine(
+          language: code, pack: pack, directory: directory
+        ) { text, final in result(text, final, nil) }
+        self.engine = engine
         capture = session
-        request = stream
-        recognizer = speech
         self.meter = meter
         onLevel = level
         lastUpdate = 0
-        task = speech.recognitionTask(with: stream, resultHandler: result)
         session.startRunning()
         if !session.isRunning {
           throw Failure(
             "Couldn't start " + device.localizedName
               + ". Choose another microphone in Voice settings.")
         }
-      } catch { result(nil, Failure(error.localizedDescription)) }
+      } catch {
+        self.engine?.cancel()
+        self.engine = nil
+        capture?.stopRunning()
+        capture = nil
+        result(nil, false, Failure(error.localizedDescription))
+      }
     }
   }
   struct Failure: LocalizedError {
     var errorDescription: String?
     init(_ message: String) { errorDescription = message }
   }
+  private static func floatSamples(from buffer: CMSampleBuffer) -> [Float] {
+    var needed = 0
+    CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
+      buffer, bufferListSizeNeededOut: &needed, bufferListOut: nil, bufferListSize: 0,
+      blockBufferAllocator: kCFAllocatorDefault, blockBufferMemoryAllocator: kCFAllocatorDefault,
+      flags: kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment, blockBufferOut: nil)
+    guard needed > 0 else { return [] }
+    let storage = UnsafeMutableRawPointer.allocate(byteCount: needed, alignment: 16)
+    defer { storage.deallocate() }
+    let list = UnsafeMutableAudioBufferListPointer(
+      storage.assumingMemoryBound(to: AudioBufferList.self))
+    var block: CMBlockBuffer?
+    guard
+      CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
+        buffer, bufferListSizeNeededOut: nil, bufferListOut: storage.assumingMemoryBound(
+          to: AudioBufferList.self), bufferListSize: needed, blockBufferAllocator: kCFAllocatorDefault,
+        blockBufferMemoryAllocator: kCFAllocatorDefault,
+        flags: kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment, blockBufferOut: &block
+      ) == noErr, let first = list.first, let bytes = first.mData
+    else { return [] }
+    let count = Int(first.mDataByteSize) / MemoryLayout<Float>.size
+    let pointer = bytes.assumingMemoryBound(to: Float.self)
+    return Array(UnsafeBufferPointer(start: pointer, count: count))
+  }
+
   func captureOutput(
     _ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer,
     from connection: AVCaptureConnection
   ) {
-    guard output === capture?.outputs.first else { return }
-    request?.appendAudioSampleBuffer(buffer)
+    guard output === capture?.outputs.first, let engine else { return }
+    let samples = Self.floatSamples(from: buffer)
+    guard !samples.isEmpty else { return }
+    engine.push(samples)
     guard let onLevel else { return }
     if !meter {
       self.onLevel = nil
@@ -147,79 +177,39 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     let now = ProcessInfo.processInfo.systemUptime
     if now - lastUpdate > 0.05 {
       lastUpdate = now
-      let db = Double(connection.audioChannels.first?.averagePowerLevel ?? -80)
+      var energy = 0.0
+      for sample in samples { energy += Double(sample * sample) }
+      let rms = sqrt(energy / Double(samples.count))
+      let db = 20 * log10(max(rms, 1e-6))
       onLevel(min(1, max(0, (db + 60) / 48)))
     }
   }
-  private func stop() {
+  private func stop(finishEngine: Bool) {
     for output in capture?.outputs ?? [] {
       (output as? AVCaptureAudioDataOutput)?.setSampleBufferDelegate(nil, queue: nil)
     }
     capture?.stopRunning()
     capture = nil
     onLevel = nil
-    request?.endAudio()
-    request = nil
-  }
-  func finish() { queue.async { self.stop() } }
-  func reset() {
-    queue.async { [self] in
-      stop()
-      task?.cancel()
-      task = nil
-      recognizer = nil
+    if let engine {
+      if finishEngine { engine.finish() } else { engine.cancel() }
+      self.engine = nil
     }
   }
+  func finish() { queue.async { self.stop(finishEngine: true) } }
+  func reset() { queue.async { self.stop(finishEngine: false) } }
 }
 
 @MainActor
 final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
   enum Phase { case idle, authorizing, starting, listening, finishing, thinking, speaking }
-  static let recordingLimit = 55
-  @Published private(set) var secondsLeft: Int?
-  private var countdown: Task<Void, Never>?
-  @Published var phase = Phase.idle {
-    didSet {
-      guard phase != oldValue else { return }
-      if phase == .listening {
-        startCountdown()
-      } else if oldValue == .listening {
-        countdown?.cancel()
-        countdown = nil
-        secondsLeft = nil
-      }
-    }
-  }
-
-  static func timeLabel(_ seconds: Int) -> String {
-    String(format: "%d:%02d", seconds / 60, seconds % 60)
-  }
-
-  private func startCountdown() {
-    let start = ContinuousClock.now
-    secondsLeft = Self.recordingLimit
-    countdown = Task { [weak self] in
-      for elapsed in 1...Self.recordingLimit {
-        do { try await Task.sleep(until: start + .seconds(elapsed), clock: .continuous) }
-        catch { return }
-        guard !Task.isCancelled, let self, self.phase == .listening else { return }
-        if elapsed == Self.recordingLimit {
-          self.finish(userInitiated: false)
-        } else {
-          self.secondsLeft = Self.recordingLimit - elapsed
-        }
-      }
-    }
-  }
-
+  @Published var phase = Phase.idle
   @Published var microphone = UserDefaults.standard.string(forKey: "microphone") ?? "" {
     didSet { UserDefaults.standard.set(microphone, forKey: "microphone") }
   }
-  @Published var needsDictation = false
   @Published var permission = ""
   var permissionURL: URL {
-    let pane = permission == "Microphone" ? "Microphone" : "SpeechRecognition"
-    return URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_" + pane)!
+    URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!
   }
   @Published var menuBarStart = UserDefaults.standard.bool(forKey: "menuBarStart") {
     didSet { UserDefaults.standard.set(menuBarStart, forKey: "menuBarStart") }
@@ -246,7 +236,7 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
       if !aloud { silence() }
     }
   }
-  @Published var language = UserDefaults.standard.string(forKey: "language") ?? "en-US" {
+  @Published var language: String {
     didSet { UserDefaults.standard.set(language, forKey: "language") }
   }
   private var recorder: Recorder?
@@ -273,6 +263,8 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
   var busy: Bool { phase != .idle && phase != .speaking }
   var text: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
   override init() {
+    let saved = UserDefaults.standard.string(forKey: "language") ?? "en-US"
+    language = TinyASR.pack(for: saved) != nil ? saved : "en-US"
     super.init()
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(deactivated(_:)),
@@ -298,13 +290,13 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     hidePanel()
     explicitStop = false
     self.global = global
+    if TinyASR.pack(for: language) == nil { language = "en-US" }
     refreshPaste()
     target = PasteTarget(
       global ? NSWorkspace.shared.frontmostApplication : (dictate && autoPaste ? previousApp : nil))
     notice = ""
     transcript = ""
     permission = ""
-    needsDictation = false
     let id = UUID()
     token = id
     if global { showPanel() }
@@ -313,32 +305,20 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
   private func checkAccess(_ id: UUID) {
     guard token == id else { return }
     let mic = AVCaptureDevice.authorizationStatus(for: .audio)
-    let speech = SFSpeechRecognizer.authorizationStatus()
-    if mic != .authorized || speech != .authorized {
-      let needsMic = mic != .authorized
-      permission = needsMic ? "Microphone" : "Speech Recognition"
-      let unknown = needsMic ? mic == .notDetermined : speech == .notDetermined
-      guard unknown else {
-        fail("Enable " + permission + " for OpenDictation in Privacy & Security.")
+    if mic != .authorized {
+      permission = "Microphone"
+      guard mic == .notDetermined else {
+        fail("Enable Microphone for OpenDictation in Privacy & Security.")
         return
       }
       phase = .authorizing
       NSApp.activate(ignoringOtherApps: true)
-      let name = permission
       DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
-        guard let self, self.token == id, self.phase == .authorizing, self.permission == name else {
-          return
-        }
-        self.fail("Check " + name + " access in System Settings and try again.")
+        guard let self, self.token == id, self.phase == .authorizing else { return }
+        self.fail("Check Microphone access in System Settings and try again.")
       }
-      if needsMic {
-        AVCaptureDevice.requestAccess(for: .audio) { [weak self] _ in
-          DispatchQueue.main.async { self?.checkAccess(id) }
-        }
-      } else {
-        SFSpeechRecognizer.requestAuthorization { [weak self] _ in
-          DispatchQueue.main.async { self?.checkAccess(id) }
-        }
+      AVCaptureDevice.requestAccess(for: .audio) { [weak self] _ in
+        DispatchQueue.main.async { self?.checkAccess(id) }
       }
       return
     }
@@ -360,27 +340,17 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
           if self.level != value { self.level = value }
         }
       },
-      result: { [weak self] result, error in
+      result: { [weak self] text, isFinal, error in
         DispatchQueue.main.async {
           guard let self, self.token == id else { return }
-          if let result { self.transcript = result.bestTranscription.formattedString }
-          if result?.isFinal == true {
+          if let text { self.transcript = text }
+          if isFinal {
             self.complete()
           } else if let failure = error as? Recorder.Failure {
             self.fail(failure.localizedDescription)
           } else if let error = error as NSError? {
-            if error.code == 201
-              || error.localizedDescription.localizedCaseInsensitiveContains(
-                "dictation are disabled")
-            {
-              self.needsDictation = true
-              self.fail("Turn on Dictation in System Settings → Keyboard, then try again.")
-              return
-            }
             if self.phase == .starting {
-              self.fail(
-                "Speech recognition couldn’t start. " + error.localizedDescription
-                  + " (\(error.code))")
+              self.fail("Transcription couldn’t start. " + error.localizedDescription)
               return
             }
             if self.phase == .finishing && !self.transcript.isEmpty {
@@ -418,7 +388,7 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     phase = .finishing
     recorder?.finish()
     let id = token
-    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+    DispatchQueue.main.asyncAfter(deadline: .now() + 30.0) { [weak self] in
       if self?.token == id { self?.complete() }
     }
   }
