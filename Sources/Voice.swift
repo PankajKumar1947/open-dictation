@@ -79,12 +79,12 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         result(nil, false, Failure("Choose an available microphone in Voice settings."))
         return
       }
-      guard let code = TinyASR.language(for: language), let pack = TinyASR.pack(for: language),
-        let directory = TinyASR.modelsDirectory()
+      guard let code = TinyASR.language(for: language), let pack = TinyASR.pack(for: language)
       else {
         result(nil, false, Failure("TinyASR models aren’t available for this language."))
         return
       }
+      let directory = TinyASR.modelsDirectory()
       do {
         let session = AVCaptureSession()
         let input = try AVCaptureDeviceInput(device: device)
@@ -208,6 +208,10 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     didSet { UserDefaults.standard.set(microphone, forKey: "microphone") }
   }
   @Published var permission = ""
+  @Published private(set) var downloadingPack: String?
+  @Published private(set) var downloadProgress = 0.0
+  private var modelDownloader: TinyASRModelDownloader?
+  var downloadingModel: Bool { downloadingPack != nil }
   var permissionURL: URL {
     URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!
   }
@@ -300,7 +304,57 @@ final class Session: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     let id = UUID()
     token = id
     if global { showPanel() }
+    if let pack = TinyASR.pack(for: language), !TinyASR.isInstalled(pack) {
+      let message =
+        downloadingPack == pack
+        ? "Downloading the \(TinyASR.title(for: pack)) model…"
+        : "Download the language model in Voice settings to start dictating."
+      endRecording(message)
+      if !global { settings = true }
+      return
+    }
     checkAccess(id)
+  }
+  func downloadModel() {
+    guard downloadingPack == nil, let pack = TinyASR.pack(for: language) else { return }
+    guard !TinyASR.isInstalled(pack) else {
+      notice = "Model already installed. Ready to dictate."
+      return
+    }
+    guard !TinyASR.missingFiles(for: pack).isEmpty else { return }
+    downloadingPack = pack
+    downloadProgress = 0
+    notice = ""
+    guard
+      let downloader = TinyASR.download(
+        pack: pack,
+        progress: { [weak self] fraction in
+          DispatchQueue.main.async {
+            guard let self, self.downloadingPack == pack else { return }
+            self.downloadProgress = fraction
+          }
+        },
+        completion: { [weak self] result in
+          DispatchQueue.main.async {
+            guard let self, self.downloadingPack == pack else { return }
+            self.modelDownloader = nil
+            self.downloadingPack = nil
+            switch result {
+            case .success:
+              self.downloadProgress = 1
+              self.notice = "Model downloaded. Ready to dictate."
+            case .failure(let error):
+              self.downloadProgress = 0
+              self.notice = "Model download failed: " + error.localizedDescription
+            }
+          }
+        })
+    else {
+      downloadingPack = nil
+      return
+    }
+    modelDownloader = downloader
+    downloader.start()
   }
   private func checkAccess(_ id: UUID) {
     guard token == id else { return }

@@ -57,7 +57,7 @@
       <div class="wrap section split">
         <div><h2>What stays <br>on your <span class="highlight">Mac?</span></h2></div>
         <div class="rows">
-          <article><h3>On-device transcription</h3><p>TinyASR turns audio into text locally with bundled models. OpenDictation saves no recordings and works without a network connection.</p></article>
+          <article><h3>On-device transcription</h3><p>TinyASR turns audio into text locally with models downloaded on demand. OpenDictation saves no recordings and works without a network connection after the model is downloaded.</p></article>
           <article><h3>Clipboard access</h3><p>Automatic paste uses the system clipboard. Clipboard managers and Universal Clipboard can retain or share the transcript. Keep the intended field focused.</p></article>
         </div>
       </div>
@@ -66,15 +66,15 @@
       <h2>Install in <span class="highlight">three steps.</span></h2>
       <div class="split setup">
         <div>
-          <p>Download the Mac app for Apple silicon or Intel. Dictation requires macOS 14 or later. No developer tools are needed for dictation.</p>
+          <p>Download the 2.7 MB Mac app for Apple silicon or Intel. Dictation requires macOS 14 or later. No developer tools are needed for dictation.</p>
           <a class="source" href="https://github.com/PankajKumar1947/open-dictation/releases/latest/download/OpenDictation.dmg"><svg><use href="#arrow"/></svg>Download OpenDictation.dmg</a>
-          <p class="advisory"><strong>What’s new in v2.0:</strong> bundled TinyASR models run fully offline, only Microphone permission is required, there is no recording time limit, and seven languages are included. <a href="https://github.com/PankajKumar1947/open-dictation/releases/tag/v1.0.0">OpenDictation 1.0</a> remains available with Apple Speech, Speech Recognition permission, a 55-second limit and a smaller download.</p>
-          <p class="advisory">Version 2.0 is ad hoc signed and hasn’t been notarized by Apple. macOS may block the first launch. Read <a href="https://support.apple.com/en-us/102445">Apple’s guide to opening downloaded apps</a> before deciding whether to proceed.</p>
+          <p class="advisory"><strong>What’s new in v3.0:</strong> TinyASR language models download on demand (about 33 MB), so the app stays small. Only Microphone permission is required, there is no recording time limit, and seven languages are included. <a href="https://github.com/PankajKumar1947/open-dictation/releases/tag/v2.0.0">Version 2.0</a> remains available with all models bundled offline, and <a href="https://github.com/PankajKumar1947/open-dictation/releases/tag/v1.0.0">Version 1.0</a> remains available with Apple Speech, Speech Recognition permission and a 55-second limit.</p>
+          <p class="advisory">Version 3.0 is ad hoc signed and hasn’t been notarized by Apple. macOS may block the first launch. Read <a href="https://support.apple.com/en-us/102445">Apple’s guide to opening downloaded apps</a> before deciding whether to proceed.</p>
         </div>
         <ol class="install-steps">
           <li><h3>Open the download</h3><p>Double-click OpenDictation.dmg in Downloads.</p></li>
           <li><h3>Drag to Applications</h3><p>Drag OpenDictation onto the Applications folder, then launch it from Applications.</p></li>
-          <li><h3>Allow dictation</h3><p>Click the microphone and allow Microphone. For automatic paste, enable OpenDictation in System Settings → Privacy &amp; Security → Accessibility.</p></li>
+          <li><h3>Allow dictation</h3><p>Click the microphone and allow Microphone. In Voice settings, download your language model once. For automatic paste, enable OpenDictation in System Settings → Privacy &amp; Security → Accessibility.</p></li>
         </ol>
       </div>
     </section>
@@ -82,9 +82,9 @@
       <div><h2>Questions<span class="highlight">?</span></h2></div>
       <div class="questions">
         <details><summary>Do I need an API key?</summary><p>No API key or account is needed for dictation.</p></details>
-        <details><summary>What changed from version 1?</summary><p>Version 2 replaces Apple Speech with bundled TinyASR models. It works offline, needs only Microphone permission, supports English, Spanish, Italian, Portuguese, Hindi, Marathi and Urdu, and has no recording time limit. <a href="https://github.com/PankajKumar1947/open-dictation/releases/tag/v1.0.0">Version 1.0</a> is still available for Apple Speech and a smaller download.</p></details>
+        <details><summary>What changed between versions?</summary><p>Version 3 downloads TinyASR models on demand so the app is only 2.7 MB. <a href="https://github.com/PankajKumar1947/open-dictation/releases/tag/v2.0.0">Version 2.0</a> bundles all models offline, and <a href="https://github.com/PankajKumar1947/open-dictation/releases/tag/v1.0.0">Version 1.0</a> uses Apple Speech with Speech Recognition permission and a 55-second limit. The TinyASR releases support English, Spanish, Italian, Portuguese, Hindi, Marathi and Urdu.</p></details>
         <details><summary>What if automatic paste fails?</summary><p>Press ⌘V in your intended text field. If Accessibility is already on after updating, remove the old OpenDictation entry, reopen the app and grant access again.</p></details>
-        <details><summary>How do I change the microphone or language?</summary><p>Open the gear menu in OpenDictation and choose a microphone and language. Bundled TinyASR models support English, Spanish, Italian, Portuguese, Hindi, Marathi and Urdu.</p></details>
+        <details><summary>How do I change the microphone or language?</summary><p>Open the gear menu in OpenDictation and choose a microphone and language. TinyASR supports English, Spanish, Italian, Portuguese, Hindi, Marathi and Urdu. If the language model isn’t installed yet, download it once from Voice settings; after that, dictation works offline.</p></details>
         <details><summary>Can I use it without the main window?</summary><p>Yes. Close the window and use the global shortcut. On macOS 15 and later, select Start in the menu bar from the waveform menu to launch without the window next time.</p></details>
       </div>
     </section>

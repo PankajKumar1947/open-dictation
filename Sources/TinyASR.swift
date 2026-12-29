@@ -1,6 +1,8 @@
 import CTinyASR
+import CryptoKit
 import Darwin
 import Foundation
+import zlib
 
 struct TinyASRWord: Decodable, Equatable {
   let text: String
@@ -61,9 +63,36 @@ enum TinyASR {
     let languages: [String]
   }
 
+  struct ModelFile {
+    let remote: String
+    let local: String
+    let sha256: String
+    let downloadBytes: Int64
+    let installedBytes: Int64
+  }
+
   static let packs: [Pack] = [
     Pack(name: "en-es-it-pt", languages: ["en", "es", "it", "pt"]),
     Pack(name: "hi-mr-ur", languages: ["hi", "mr", "ur"]),
+  ]
+
+  private static let remoteBase = URL(
+    string: "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/")!
+
+  static let vadFile = ModelFile(
+    remote: "silero_vad.onnx.gz", local: "silero_vad.onnx",
+    sha256: "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+    downloadBytes: 1_936_861, installedBytes: 2_204_103)
+
+  static let packFiles: [String: ModelFile] = [
+    "en-es-it-pt": ModelFile(
+      remote: "en-es-it-pt.tzf.gz", local: "en-es-it-pt.tzf",
+      sha256: "93d31b5893148bc52012611ad0075fd84d1b51eee5b32bac8fca39fa1c8afdf3",
+      downloadBytes: 32_201_841, installedBytes: 36_923_569),
+    "hi-mr-ur": ModelFile(
+      remote: "hi-mr-ur.tzf.gz", local: "hi-mr-ur.tzf",
+      sha256: "8b936c34c4aa1857425c016e5e304db87419129d3509835fd539ade5ddd4a133",
+      downloadBytes: 31_845_582, installedBytes: 42_916_681),
   ]
 
   /// The single language tinyasr recognizes in, derived from a locale such as `en-IN`.
@@ -79,24 +108,278 @@ enum TinyASR {
     return packs.first { $0.languages.contains(language) }?.name
   }
 
-  /// Models are bundled inside `Contents/Resources/Models`. An environment override helps CLI tests.
-  static func modelsDirectory() -> URL? {
+  static func title(for pack: String) -> String {
+    switch pack {
+    case "en-es-it-pt": return "English, Spanish, Italian & Portuguese"
+    case "hi-mr-ur": return "Hindi, Marathi & Urdu"
+    default: return pack
+    }
+  }
+
+  /// Downloaded models live in Application Support. An environment override helps CLI tests.
+  static func modelsDirectory() -> URL {
     let fm = FileManager.default
     if let override = ProcessInfo.processInfo.environment["OPENDICTATION_MODELS"], !override.isEmpty {
-      let url = URL(fileURLWithPath: override)
-      if fm.fileExists(atPath: url.appendingPathComponent("silero_vad.onnx").path) { return url }
+      return URL(fileURLWithPath: override, isDirectory: true)
     }
-    guard
-      let resources = Bundle.main.resourceURL?.appendingPathComponent("Models"),
-      fm.fileExists(atPath: resources.appendingPathComponent("silero_vad.onnx").path)
-    else { return nil }
-    return resources
+    let base =
+      fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+      ?? fm.homeDirectoryForCurrentUser.appendingPathComponent(
+        "Library/Application Support", isDirectory: true)
+    let directory =
+      base.appendingPathComponent("OpenDictation", isDirectory: true)
+      .appendingPathComponent("Models", isDirectory: true)
+    try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+    return directory
+  }
+
+  private static func installed(_ file: ModelFile, in directory: URL) -> Bool {
+    let url = directory.appendingPathComponent(file.local)
+    guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+      let size = attributes[.size] as? NSNumber
+    else { return false }
+    return size.int64Value == file.installedBytes
+  }
+
+  static func missingFiles(for pack: String) -> [ModelFile] {
+    guard let file = packFiles[pack] else { return [] }
+    let directory = modelsDirectory()
+    return [vadFile, file].filter { !installed($0, in: directory) }
+  }
+
+  static func isInstalled(_ pack: String) -> Bool {
+    guard let file = packFiles[pack] else { return false }
+    let directory = modelsDirectory()
+    return installed(vadFile, in: directory) && installed(file, in: directory)
   }
 
   static func isAvailable(for locale: String) -> Bool {
-    guard let directory = modelsDirectory(), let pack = pack(for: locale) else { return false }
-    return FileManager.default.fileExists(
-      atPath: directory.appendingPathComponent(pack + ".tzf").path)
+    guard let pack = pack(for: locale) else { return false }
+    return isInstalled(pack)
+  }
+
+  static func downloadSizeLabel(for pack: String) -> String {
+    let bytes = missingFiles(for: pack).reduce(Int64(0)) { $0 + $1.downloadBytes }
+    return String(format: "%.0f", Double(bytes) / 1_000_000)
+  }
+
+  static func download(
+    pack: String, progress: @escaping (Double) -> Void,
+    completion: @escaping (Result<Void, Error>) -> Void
+  ) -> TinyASRModelDownloader? {
+    let files = missingFiles(for: pack)
+    guard !files.isEmpty else { return nil }
+    let downloader = TinyASRModelDownloader(
+      files: files, directory: modelsDirectory(), base: remoteBase, progress: progress,
+      completion: completion)
+    return downloader
+  }
+}
+
+enum TinyASRDownloadError: LocalizedError {
+  case invalidResponse
+  case httpStatus(Int)
+  case missingDownload
+  case decompressionFailed(String)
+  case checksumMismatch
+
+  var errorDescription: String? {
+    switch self {
+    case .invalidResponse: return "The model server returned an invalid response."
+    case .httpStatus(let code): return "The model server returned HTTP \(code)."
+    case .missingDownload: return "The downloaded model file was missing."
+    case .decompressionFailed(let message): return "The model file couldn’t be unpacked: " + message
+    case .checksumMismatch: return "The downloaded model failed its integrity check."
+    }
+  }
+}
+
+final class TinyASRModelDownloader: NSObject, URLSessionDownloadDelegate {
+  private let files: [TinyASR.ModelFile]
+  private let directory: URL
+  private let base: URL
+  private let totalBytes: Int64
+  private let progress: (Double) -> Void
+  private let completion: (Result<Void, Error>) -> Void
+  private var index = 0
+  private var completedBytes: Int64 = 0
+  private var session: URLSession?
+  private var downloadedTemp: URL?
+  private var preparationError: Error?
+  private var finished = false
+
+  init(
+    files: [TinyASR.ModelFile], directory: URL, base: URL,
+    progress: @escaping (Double) -> Void,
+    completion: @escaping (Result<Void, Error>) -> Void
+  ) {
+    self.files = files
+    self.directory = directory
+    self.base = base
+    self.totalBytes = files.reduce(Int64(0)) { $0 + $1.downloadBytes }
+    self.progress = progress
+    self.completion = completion
+    super.init()
+  }
+
+  func start() {
+    DispatchQueue.main.async { [weak self] in self?.startNext() }
+  }
+
+  private func startNext() {
+    guard !finished else { return }
+    guard index < files.count else {
+      finish(.success(()))
+      return
+    }
+    var request = URLRequest(url: base.appendingPathComponent(files[index].remote))
+    request.timeoutInterval = 60
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.timeoutIntervalForRequest = 60
+    configuration.timeoutIntervalForResource = 600
+    let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+    self.session = session
+    downloadedTemp = nil
+    preparationError = nil
+    session.downloadTask(with: request).resume()
+  }
+
+  func urlSession(
+    _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
+  ) {
+    guard !finished, index < files.count, totalBytes > 0 else { return }
+    let expected = files[index].downloadBytes
+    let within = min(Double(totalBytesWritten), Double(expected)) / Double(max(expected, 1))
+    let fraction = (Double(completedBytes) + within * Double(expected)) / Double(totalBytes)
+    let value = min(1, max(0, fraction))
+    DispatchQueue.main.async { [weak self] in
+      guard let self, !self.finished else { return }
+      self.progress(value)
+    }
+  }
+
+  func urlSession(
+    _ session: URLSession, downloadTask: URLSessionDownloadTask,
+    didFinishDownloadingTo location: URL
+  ) {
+    guard let response = downloadTask.response as? HTTPURLResponse else {
+      preparationError = TinyASRDownloadError.invalidResponse
+      return
+    }
+    guard (200..<300).contains(response.statusCode) else {
+      preparationError = TinyASRDownloadError.httpStatus(response.statusCode)
+      return
+    }
+    guard index < files.count else {
+      preparationError = TinyASRDownloadError.missingDownload
+      return
+    }
+    let file = files[index]
+    let temporary = directory.appendingPathComponent(".\(file.local).download")
+    do {
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      try? FileManager.default.removeItem(at: temporary)
+      try FileManager.default.moveItem(at: location, to: temporary)
+      downloadedTemp = temporary
+    } catch {
+      preparationError = error
+    }
+  }
+
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?
+  ) {
+    if let error {
+      finish(.failure(error))
+      return
+    }
+    if let preparationError {
+      finish(.failure(preparationError))
+      return
+    }
+    guard let temporary = downloadedTemp, index < files.count else {
+      finish(.failure(TinyASRDownloadError.missingDownload))
+      return
+    }
+    let file = files[index]
+    let destination = directory.appendingPathComponent(file.local)
+    downloadedTemp = nil
+    self.session?.finishTasksAndInvalidate()
+    self.session = nil
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      guard let self else { return }
+      do {
+        try Self.decompress(temporary, to: destination, expectedSHA256: file.sha256)
+        try? FileManager.default.removeItem(at: temporary)
+        DispatchQueue.main.async {
+          guard !self.finished else { return }
+          self.completedBytes += file.downloadBytes
+          self.index += 1
+          if self.index < self.files.count {
+            self.startNext()
+          } else {
+            self.finish(.success(()))
+          }
+        }
+      } catch {
+        try? FileManager.default.removeItem(at: temporary)
+        DispatchQueue.main.async { self.finish(.failure(error)) }
+      }
+    }
+  }
+
+  private func finish(_ result: Result<Void, Error>) {
+    DispatchQueue.main.async { [weak self] in
+      guard let self, !self.finished else { return }
+      self.finished = true
+      self.session?.invalidateAndCancel()
+      self.session = nil
+      if case .success = result {
+        self.progress(1)
+      }
+      self.completion(result)
+    }
+  }
+
+  private static func decompress(_ source: URL, to destination: URL, expectedSHA256: String) throws {
+    let fm = FileManager.default
+    let temporary = destination.deletingLastPathComponent().appendingPathComponent(
+      ".\(destination.lastPathComponent).tmp")
+    try? fm.removeItem(at: temporary)
+    guard let gzip = source.path.withCString({ gzopen($0, "rb") }) else {
+      throw TinyASRDownloadError.decompressionFailed("Couldn’t open the downloaded archive.")
+    }
+    defer { gzclose(gzip) }
+    guard fm.createFile(atPath: temporary.path, contents: nil) else {
+      throw TinyASRDownloadError.decompressionFailed("Couldn’t create the model file.")
+    }
+    let output = try FileHandle(forWritingTo: temporary)
+    var digest = SHA256()
+    var completed = false
+    defer {
+      try? output.close()
+      if !completed { try? fm.removeItem(at: temporary) }
+    }
+    var buffer = [UInt8](repeating: 0, count: 128 * 1024)
+    while true {
+      let count = gzread(gzip, &buffer, UInt32(buffer.count))
+      if count < 0 {
+        throw TinyASRDownloadError.decompressionFailed("The archive was corrupt.")
+      }
+      if count == 0 { break }
+      let data = Data(buffer[0..<Int(count)])
+      digest.update(data: data)
+      try output.write(contentsOf: data)
+    }
+    try output.close()
+    let hash = digest.finalize().map { String(format: "%02x", $0) }.joined()
+    guard hash == expectedSHA256 else { throw TinyASRDownloadError.checksumMismatch }
+    if fm.fileExists(atPath: destination.path) {
+      try fm.removeItem(at: destination)
+    }
+    try fm.moveItem(at: temporary, to: destination)
+    completed = true
   }
 }
 

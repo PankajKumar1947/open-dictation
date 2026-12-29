@@ -2,20 +2,15 @@
 # Build a standalone Universal disk image without touching the installed app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-scripts/tinyasr.sh models
 mkdir -p .build
 work=$(mktemp -d "$PWD/.build/package.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 stage="$work/stage"
 app="$stage/OpenDictation.app"
 binary="$app/Contents/MacOS/OpenDictation"
-mkdir -p "$app/Contents/"{Resources/Models,MacOS} "$work/.build/AppIcon.iconset"
+mkdir -p "$app/Contents/"{Resources,MacOS} "$work/.build/AppIcon.iconset"
 cp Info.plist "$app/Contents/"
 cp Vendor/tinyasr/LICENSE "$app/Contents/Resources/TinyASR-LICENSE.txt"
-for pack in $(scripts/tinyasr.sh packs); do
-  cp ".build/vendor/tinyasr/models/$pack.tzf" "$app/Contents/Resources/Models/"
-done
-cp .build/vendor/tinyasr/models/silero_vad.onnx "$app/Contents/Resources/Models/"
 icon="$PWD/scripts/icon.swift"
 (cd "$work" && swift "$icon" && iconutil -c icns .build/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns")
 for arch in arm64 x86_64; do

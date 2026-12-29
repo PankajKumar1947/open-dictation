@@ -16,7 +16,7 @@
 
 ## Highlights
 
-- **Offline dictation** — TinyASR models transcribe on your Mac with no recording time limit. No API key, account or saved recordings.
+- **Offline dictation** — TinyASR models download on demand, then transcribe on your Mac with no recording time limit. No API key, account or saved recordings.
 - **Automatic paste** — Preview your words in a floating panel. Release to paste into the focused field without pressing Send.
 - **Menu bar mode** — Dictate with the window closed. On macOS 15+, you can start directly in the menu bar.
 
@@ -24,7 +24,8 @@
 
 1. Open the [DMG](https://github.com/PankajKumar1947/open-dictation/releases/latest/download/OpenDictation.dmg) and drag **OpenDictation** into **Applications**.
 2. Launch the app, click the mic and allow **Microphone**.
-3. Enable **Accessibility** for automatic paste, or paste manually with <kbd>⌘ V</kbd>.
+3. In Voice settings, download your language model once (about 33 MB). After that, dictation works offline.
+4. Enable **Accessibility** for automatic paste, or paste manually with <kbd>⌘ V</kbd>.
 
 > **First launch** — The app is ad hoc signed and has no Apple notarization. macOS may block it. [Apple’s guidance](https://support.apple.com/en-us/102445) · [Release notes and checksum](https://github.com/PankajKumar1947/open-dictation/releases/latest)
 
@@ -32,10 +33,11 @@
 
 | Version | Speech engine | Permissions | Recording limit | Languages |
 | --- | --- | --- | --- | --- |
-| **2.0** (latest) | TinyASR bundled offline | Microphone; Accessibility optional for automatic paste | None | English, Spanish, Italian, Portuguese, Hindi, Marathi, Urdu |
+| **3.0** (latest) | TinyASR models downloaded on demand | Microphone; Accessibility optional for automatic paste | None | English, Spanish, Italian, Portuguese, Hindi, Marathi, Urdu |
+| [2.0](https://github.com/PankajKumar1947/open-dictation/releases/tag/v2.0.0) | TinyASR bundled offline (~67 MB DMG) | Microphone; Accessibility optional | None | English, Spanish, Italian, Portuguese, Hindi, Marathi, Urdu |
 | [1.0](https://github.com/PankajKumar1947/open-dictation/releases/tag/v1.0.0) | Apple Speech on-device | Microphone and Speech Recognition; Accessibility optional | 55 seconds | Languages installed in macOS |
 
-Version 2.0 replaces Apple Speech with bundled TinyASR models. Version 1.0 remains available on its [release page](https://github.com/PankajKumar1947/open-dictation/releases/tag/v1.0.0) for anyone who needs Apple Speech or a smaller download.
+Version 3.0 keeps the app download small (~2.7 MB) by downloading TinyASR models on first use and storing them in Application Support. Version 2.0 remains available with all models bundled for a fully offline install, and Version 1.0 remains available with Apple Speech.
 
 <details>
 <summary><strong>Shortcuts and privacy</strong></summary>
@@ -46,7 +48,7 @@ Version 2.0 replaces Apple Speech with bundled TinyASR models. Version 1.0 remai
 | Start or stop recording in the app | ⌘ R |
 | Cancel in-app recording | Esc |
 
-TinyASR has no recording time limit and includes English, Spanish, Italian, Portuguese, Hindi, Marathi and Urdu models. Choose a microphone and language in Voice settings. Turn off **Paste into previous app** to keep a local note.
+TinyASR has no recording time limit and includes English, Spanish, Italian, Portuguese, Hindi, Marathi and Urdu models. Choose a microphone and language in Voice settings, and download the model once for that language. After download, dictation works without a network connection. Turn off **Paste into previous app** to keep a local note.
 
 Dictation replaces the system clipboard. Clipboard managers and Universal Clipboard may retain or share the text. Keep the intended field focused.
 
@@ -55,7 +57,8 @@ Dictation replaces the system clipboard. Clipboard managers and Universal Clipbo
 <details>
 <summary><strong>Troubleshooting</strong></summary>
 
-- **No transcription?** Check Microphone in System Settings → Privacy & Security, then choose an available microphone in Voice settings.
+- **No transcription?** Check Microphone in System Settings → Privacy & Security, choose an available microphone and make sure the language model is downloaded in Voice settings.
+- **Model download failed?** Check your internet connection and try again. Models are downloaded from HuggingFace and verified with SHA-256.
 - **Copied but didn’t paste?** Press ⌘V. If you rebuilt the app, quit it, remove its old Accessibility entry, reopen it and grant access again.
 
 </details>
@@ -63,7 +66,7 @@ Dictation replaces the system clipboard. Clipboard managers and Universal Clipbo
 <details>
 <summary><strong>Build, test and package</strong></summary>
 
-OpenDictation uses SwiftUI, AppKit, AVFoundation and the [tinyasr](https://github.com/dkaraush/tinyasr) static library (Apache-2.0). No third-party Swift packages are required. Building needs recent Apple Command Line Tools and a [Rust toolchain](https://rustup.rs); `scripts/tinyasr.sh` builds the native library and downloads the ~80 MB of bundled models into `.build/vendor/tinyasr` on first build.
+OpenDictation uses SwiftUI, AppKit, AVFoundation and the [tinyasr](https://github.com/dkaraush/tinyasr) static library (Apache-2.0). No third-party Swift packages are required. Building needs recent Apple Command Line Tools and a [Rust toolchain](https://rustup.rs); `scripts/tinyasr.sh` builds the native library into `.build/vendor/tinyasr`. The app downloads TinyASR models on demand at runtime.
 
 Run from the project directory.
 

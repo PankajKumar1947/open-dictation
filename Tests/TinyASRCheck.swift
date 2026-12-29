@@ -24,6 +24,9 @@ struct TinyASRCheck {
     precondition(TinyASR.pack(for: "hi-IN") == "hi-mr-ur")
     precondition(TinyASR.pack(for: "mr-IN") == "hi-mr-ur")
     precondition(TinyASR.pack(for: "fr-FR") == nil)
-    print("Passed TinyASR transcript assembly and language mapping.")
+    precondition(TinyASR.missingFiles(for: "en-es-it-pt").count == 2)
+    precondition(!TinyASR.isInstalled("en-es-it-pt"))
+    precondition(TinyASR.downloadSizeLabel(for: "en-es-it-pt") == "34")
+    print("Passed TinyASR transcript assembly, language mapping and model availability checks.")
   }
 }

@@ -333,7 +333,7 @@ struct Home: View {
         ForEach(Recorder.microphones, id: \.uniqueID) { device in
           Text(device.localizedName).tag(device.uniqueID)
         }
-      }.disabled(s.busy)
+      }.disabled(s.busy || s.downloadingModel)
       Picker("Language", selection: $s.language) {
         ForEach(
           [
@@ -342,10 +342,29 @@ struct Home: View {
         ) { code in
           Text(Locale.current.localizedString(forIdentifier: code) ?? code).tag(code)
         }
-      }.disabled(s.busy)
-      Text(
-        "Speech is transcribed on this Mac with bundled TinyASR models. There is no recording time limit."
-      )
+      }.disabled(s.busy || s.downloadingModel)
+      if let pack = TinyASR.pack(for: s.language) {
+        if s.downloadingPack == pack {
+          VStack(alignment: .leading, spacing: 6) {
+            ProgressView(value: s.downloadProgress)
+            Text(
+              "Downloading \(TinyASR.title(for: pack)) model… \(Int(s.downloadProgress * 100))%"
+            )
+            .font(.system(size: 12)).foregroundStyle(muted)
+          }
+        } else if TinyASR.isInstalled(pack) {
+          Label("\(TinyASR.title(for: pack)) model installed", systemImage: "checkmark.circle")
+            .font(.system(size: 12)).foregroundStyle(muted)
+        } else {
+          Text(
+            "Download the \(TinyASR.title(for: pack)) model once (about \(TinyASR.downloadSizeLabel(for: pack)) MB). After that, dictation works offline with no recording time limit."
+          )
+          .font(.system(size: 12)).foregroundStyle(muted).fixedSize(
+            horizontal: false, vertical: true)
+          Button("Download model") { s.downloadModel() }
+            .foregroundStyle(orange).disabled(s.downloadingModel)
+        }
+      }
       Divider()
       Text(
         "Hold Option + Space in another app. Release to copy and paste the transcript. Auto-paste requires Accessibility access."
